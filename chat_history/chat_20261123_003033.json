@@ -1,0 +1,14 @@
+{
+    "title": "explain DB in 30 words",
+    "updated": "2026-11-23 00:30:33",
+    "messages": [
+        {
+            "role": "user",
+            "content": "explain DB in 30 words"
+        },
+        {
+            "role": "assistant",
+            "content": "Database (DB) is an organized system for storing, managing, and retrieving structured data electronically to support applications and decision-making efficiently."
+        }
+    ]
+}

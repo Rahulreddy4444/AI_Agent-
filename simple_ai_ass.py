@@ -9,6 +9,7 @@ from openai import OpenAI
 from  dotenv import load_dotenv
 
 # local module imports
+from memory import list_chats, load_chat, save_chat
 from tools import TOOLS, run_tool
 from Utilities.utilities import log
 
@@ -19,19 +20,21 @@ client = OpenAI(
     api_key=os.getenv("API_KEY")
 )
 
-messages = []
-messages.append(
-    {"role": "system", 
-     "content": "You are a helpful, humble assistant for employees of Zorvex Technology. "
-                "Answer questions about programming and other topics clearly and directly. "
-                "Use the provided knowledge-base context to answer company-specific questions, "
-                "including policies, leave, benefits, and procedures. Treat that context as the "
-                "source of truth; do not guess or invent company rules. If the context does not "
-                "contain the answer or is unclear, say so and suggest contacting the appropriate "
-                "company team. Use the available tools only when a request requires current time, "
-                "weather, or city-related information. For other requests, answer directly without "
-                "using tools. Do not imply that your capabilities are limited to those tools."}
-)
+system_message = {
+    "role": "system",
+    "content": "You are a helpful, humble assistant for employees of Zorvex Technology. "
+               "Answer questions about programming and other topics clearly and directly. "
+               "Use the provided knowledge-base context to answer company-specific questions, "
+               "including policies, leave, benefits, and procedures. Treat that context as the "
+               "source of truth; do not guess or invent company rules. If the context does not "
+               "contain the answer or is unclear, say so and suggest contacting the appropriate "
+               "company team. Use the available tools only when a request requires current time, "
+               "weather, or city-related information. For other requests, answer directly without "
+               "using tools. Do not imply that your capabilities are limited to those tools."
+}
+messages = [system_message]  # Initialize the conversation with the system message
+chat_file_path = None  # Initialize chat file path to None
+
 
 # safety limit to avoid infinite loops in case of tool-calling
 MAX_STEPS = 5
@@ -108,6 +111,26 @@ def build_tool_calls_payload(tool_calls):
         })
     return payload
 
+
+# before starting the chat loop, check if there's a saved chat to load
+existing_chats = list_chats()
+
+if existing_chats:
+    last_chat = existing_chats[0]  # get the most recent chat
+    answer = input(f"Do you want to load the last chat titled '{last_chat['title']}'? (y/n): ").strip().lower()
+
+    if answer == 'y':
+        data = load_chat(last_chat['path'])
+        if data:
+            messages = [system_message] + data['messages']
+            chat_file_path = last_chat['path']
+            print(f"Loaded chat titled '{data.get('title', 'Untitled Chat')}' ({len(data['messages'])} messages).")
+
+def showChat(existing_chats):
+    for idx, chat in enumerate(existing_chats):
+        print(f"{idx + 1}. {chat['title']} (Last updated: {chat['updated']}, Messages: {chat['count']})")
+
+
 while True:
 
     user_input = input("\nUser: ")
@@ -116,6 +139,55 @@ while True:
         print("Exiting the chat. Goodbye!")
         break
 
+    # now users can also give commands like /new, /resume, /chats, /delete etc. to manage chat sessions
+    command = user_input.strip().lower()
+
+    if command == "/new":
+        messages = [system_message]  # Reset to only the system message
+        chat_file_path = None  # Reset chat file path
+        print("Started a new chat session.")
+        continue
+
+    if command == "/chats":
+        existing_chats = list_chats()
+        if not existing_chats:
+            print("No saved chats found.")
+        else:
+            print("Saved Chats:")
+            showChat(existing_chats)
+        continue 
+
+    if command == "/resume":
+        existing_chats = list_chats()
+        if not existing_chats:
+            print("No saved chats to resume.")
+            continue
+
+        print("Select a chat to resume:")
+        showChat(existing_chats)
+
+        try:
+            choice = int(input("Enter the number of the chat to resume: ")) - 1
+            if 0 <= choice < len(existing_chats):
+                selected_chat = existing_chats[choice]
+                data = load_chat(selected_chat['path'])
+                if data:
+                    messages = [system_message] + data['messages']
+                    chat_file_path = selected_chat['path']
+                    print(f"Resumed chat titled '{data.get('title', 'Untitled Chat')}' ({len(data['messages'])} messages).")
+                else:
+                    print("Failed to load the selected chat or no data.")
+            else:
+                print("Invalid selection. Please try again.")
+        except ValueError:
+            print("Invalid input. Please enter a number corresponding to the chat you want to resume.")
+        continue
+
+    # if command == "delete":
+        
+
+
+    
     messages.append(
         {"role": "user", 
          "content": user_input}
@@ -154,4 +226,11 @@ while True:
             "role": "assistant", 
             "content": fallback_response})
         print("Assistant:", fallback_response)
+        chat_file_path = save_chat(chat_file_path, messages[1:])
         continue
+
+    messages.append({
+        "role":"assistant",
+        "content":full_response,
+    })
+    chat_file_path = save_chat(chat_file_path, messages[1:])
