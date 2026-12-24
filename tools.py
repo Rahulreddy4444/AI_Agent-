@@ -5,8 +5,10 @@ import requests
 from Utilities.utilities import log
 from rag import search
 
-def get_current_time():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+# def get_current_time():
+#     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+# calling from the mcp_server.py file to get the current time 
+
 
 def get_city_weather(city: str):
     url = f"https://wttr.in/{city}?format=3"
@@ -14,8 +16,9 @@ def get_city_weather(city: str):
     response.raise_for_status()  # Raise an exception for HTTP errors
     return response.text if response.status_code == 200 else "Could not retrieve weather information."
 
-def get_city():
-    return "Bangalore"
+# def get_city():
+#     return "Bangalore"
+# calling from the mcp_server.py file to get the city name 
 
 def search_knowledge_base(query):
     results = search(query, top_k=3)
@@ -42,18 +45,18 @@ def search_knowledge_base(query):
 
 # TOOLS = [{}, {}, ..]
 TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_current_time",
-            "description": "Returns the current date and time in the format YYYY-MM-DD HH:MM:SS.",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-                "required": []
-            }
-        }
-    },
+    # {
+    #     "type": "function",
+    #     "function": {
+    #         "name": "get_current_time",
+    #         "description": "Returns the current date and time in the format YYYY-MM-DD HH:MM:SS.",
+    #         "parameters": {
+    #             "type": "object",
+    #             "properties": {},
+    #             "required": []
+    #         }
+    #     }
+    # },
     {
         "type": "function",
         "function":{
@@ -71,18 +74,18 @@ TOOLS = [
             }
         }
     },
-    {
-        "type": "function",
-        "function":{
-            "name": "get_city",
-            "description": "Returns the name of the city.",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-                "required": []
-            }
-        }
-    },
+    # {
+    #     "type": "function",
+    #     "function":{
+    #         "name": "get_city",
+    #         "description": "Returns the name of the city.",
+    #         "parameters": {
+    #             "type": "object",
+    #             "properties": {},
+    #             "required": []
+    #         }
+    #     }
+    # },
     {
         "type": "function",
         "function":{
@@ -105,9 +108,9 @@ TOOLS = [
 ]
 
 FUNCTION_NAME_TO_FUNCTION_MAP = {
-    "get_current_time": get_current_time,
+    # "get_current_time": get_current_time,
     "get_city_weather": get_city_weather,
-    "get_city": get_city,
+    # "get_city": get_city,
     "search_knowledge_base": search_knowledge_base
 }
 

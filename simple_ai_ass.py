@@ -1,4 +1,5 @@
 # standard library imports
+import atexit
 import json
 import os
 from types import SimpleNamespace
@@ -10,7 +11,8 @@ from  dotenv import load_dotenv
 
 # local module imports
 from memory import list_chats, load_chat, save_chat
-from tools import TOOLS, run_tool
+import mcp_client
+from tools import TOOLS as LOCAL_TOOLS, run_tool as run_local_tool
 from Utilities.utilities import log
 
 load_dotenv() #by default it will look for a .env file in the current directory
@@ -19,6 +21,12 @@ client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
 )
+
+mcp_client.start()  # Start the MCP client and connect to the server
+atexit.register(lambda: mcp_client.stop())  # Ensure the mcp_client stops when the program exits
+
+
+TOOLS = LOCAL_TOOLS + mcp_client.TOOLS  # Combine local tools with MCP tools 
 
 system_message = {
     "role": "system",
@@ -130,6 +138,17 @@ def showChat(existing_chats):
     for idx, chat in enumerate(existing_chats):
         print(f"{idx + 1}. {chat['title']} (Last updated: {chat['updated']}, Messages: {chat['count']})")
 
+def run_tool(tool_call):
+    """
+    Determines whether to run a local tool or an MCP tool based on the tool's name.
+    If the tool name exists in the local tools, it runs the local tool; otherwise, it runs the MCP tool.
+    """
+    func_name = tool_call.function.name
+
+    if func_name in [tool['function']['name'] for tool in LOCAL_TOOLS]:
+        return run_local_tool(tool_call)
+    else:
+        return mcp_client.run_tool(tool_call)
 
 while True:
 
